@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Defines]
+  DEC_SPECIFICATION = 0x00010005
+  PACKAGE_NAME = opd2601Pkg
+  PACKAGE_GUID = 48335E49-9E59-4EFC-951B-2E647F3BEADD
+  PACKAGE_VERSION = 0.1
+[Includes]
+  Include
+
+[Guids]
+  gOpd2601PayloadFileGuid = {0x3926DB51, 0x2859, 0x4673, {0x92, 0x17, 0xDC, 0xB8, 0xE2, 0xE8, 0x83, 0x43}}

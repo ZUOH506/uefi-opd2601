@@ -1,0 +1,25 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = OpdKeypadDeviceLib
+  FILE_GUID = 1580A9A5-F088-4C27-8BD1-9EF4066DC5CD
+  MODULE_TYPE = BASE
+  VERSION_STRING = 0.1
+  LIBRARY_CLASS = KeypadDeviceLib
+  CONSTRUCTOR = KeypadDeviceConstructor
+[Sources]
+  KeypadDeviceLib.c
+  KeypadTiming.h
+  PmicKeys.c
+  PmicKeys.h
+[Packages]
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+  MT6991Pkg/MT6991Pkg.dec
+[LibraryClasses]
+  Mt6991PlatformLib
+  BaseMemoryLib
+  IoLib
+  FdtLib
+  DebugLib
+  TimerLib
+  BaseLib

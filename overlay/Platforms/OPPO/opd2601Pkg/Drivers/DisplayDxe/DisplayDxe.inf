@@ -1,0 +1,31 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = Opd2601DisplayDxe
+  FILE_GUID = 41D993FF-97F7-4C54-B381-72E244728E0C
+  MODULE_TYPE = DXE_DRIVER
+  VERSION_STRING = 0.1
+  ENTRY_POINT = Opd2601DisplayInitialize
+[Sources]
+  DisplayDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+  MT6991Pkg/MT6991Pkg.dec
+[LibraryClasses]
+  Mt6991PlatformLib
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  MemoryAllocationLib
+  BaseMemoryLib
+  BaseLib
+  IoLib
+  FdtLib
+  DebugLib
+  FrameBufferBltLib
+  CacheMaintenanceLib
+[Protocols]
+  gEfiGraphicsOutputProtocolGuid ## PRODUCES
+  gEfiDevicePathProtocolGuid ## PRODUCES
+[Depex]
+  TRUE

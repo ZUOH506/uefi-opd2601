@@ -1,0 +1,28 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = Opd2601PayloadDxe
+  FILE_GUID = EE94A0C7-5153-43A3-8E0A-CDD5F3EB80E1
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = Opd2601PayloadInitialize
+[Sources]
+  PayloadDxe.c
+[Packages]
+  MdePkg/MdePkg.dec
+  MdeModulePkg/MdeModulePkg.dec
+  opd2601Pkg/opd2601.dec
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  DebugLib
+  DxeServicesLib
+  MemoryAllocationLib
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+[Guids]
+  gOpd2601PayloadFileGuid
+[Protocols]
+  gEfiBlockIoProtocolGuid
+  gEfiDevicePathProtocolGuid
+  gEfiFirmwareVolume2ProtocolGuid
+[Depex]
+  gEfiFirmwareVolume2ProtocolGuid

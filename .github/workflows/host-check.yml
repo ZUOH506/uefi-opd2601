@@ -1,0 +1,26 @@
+name: host-check
+on:
+  push:
+  pull_request:
+jobs:
+  host-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 device-tree-compiler lz4 clang lld llvm make binutils
+      - name: Shell and Python syntax checks
+        run: |
+          bash -n scripts/prepare-workspace.sh scripts/build-all.sh
+          python3 -m py_compile tools/*.py tests/*.py
+      - name: Overlay static and INF library-class checks
+        run: |
+          python3 tools/check_overlay.py
+          python3 tools/sync_layout.py --check-internal
+          python3 tools/sync_layout.py --check
+      - name: Unit tests (layout, sync_layout, pack_boot, shim)
+        run: python3 -m unittest discover -s tests -v
+      - name: Cross-assemble ARM64 shim
+        run: python3 tools/pack_boot.py --shim-only --uefi overlay --out /tmp/shim-check

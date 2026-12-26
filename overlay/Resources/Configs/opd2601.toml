@@ -1,0 +1,11 @@
+# OPPO Pad 6 (OPD2601) UniXNU UEFI: GOP display, PMIC/GPIO keys and read-only RAM FAT payload.
+# UniXNU firmware.py reads [uefi_fd].base/size to pass -D FD_BASE/FD_SIZE/FD_BLOCKS.
+# After running UniXNU-opd2601/scripts/apply-board-fdt.py --write --uefi-dir <workspace>,
+# base and the DSC stack base are rewritten together to a live-FDT-verified arena.
+[uefi_fd]
+base = 0xC0000000
+size = 0x4000000
+blocks = 0x4000
+
+[payload]
+type = "raw"
