@@ -50,7 +50,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             build-essential gcc g++ make python3 python3-dev clang lld llvm \
-            mtools device-tree-compiler git curl ca-certificates lz4 nasm
+            mtools device-tree-compiler git curl ca-certificates lz4 nasm \
+            uuid-dev libssl-dev
 
       - name: Static overlay and unit checks
         working-directory: uefi-repo
@@ -127,6 +128,14 @@ jobs:
           done
           [ -f "$RUNNER_TEMP/fd-summary.txt" ] && cp "$RUNNER_TEMP/fd-summary.txt" "$DEST/"
           (cd "$DEST" && sha256sum * > SHA256SUMS.txt 2>/dev/null || true)
+          for name in basetools.log firmware.log firmware-preflight.log; do
+            f=$(find "$GITHUB_WORKSPACE/framework/out" -name "$name" -type f 2>/dev/null | head -n 1)
+            if [ -n "$f" ]; then
+              echo "===== $name (errors and last 60 lines) ====="
+              grep -i -E "error:|fatal|Error [0-9]" "$f" | tail -n 30 || true
+              tail -n 60 "$f"
+            fi
+          done
 
       - name: Upload logs and SHA-256 manifest only
         if: always()
