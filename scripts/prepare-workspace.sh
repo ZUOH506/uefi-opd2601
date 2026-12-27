@@ -76,6 +76,8 @@ check_gitlink Common/Mu "$MU_PLUS_PIN"
 echo "initializing required nested Mu_Basecore submodules"
 git -C "$WS/Mu_Basecore" submodule update --init -- \
   MdePkg/Library/BaseFdtLib/libfdt \
+  MdePkg/Library/MipiSysTLib/mipisyst \
+  SecurityPkg/DeviceSecurity/SpdmLib/libspdm \
   MdeModulePkg/Universal/RegularExpressionDxe/oniguruma \
   MdeModulePkg/Library/BrotliCustomDecompressLib/brotli \
   BaseTools/Source/C/BrotliCompress/brotli

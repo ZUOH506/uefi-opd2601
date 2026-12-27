@@ -74,8 +74,8 @@
 
 1. 克隆 UEFI-Dali 并切到 `ci/base-revision`（`58729eb...`），关闭 sparse-checkout 确保补丁和 `mkbootimg.py` 完整。
 2. 初始化并校验子模块精确提交（`Mu_Basecore` = `3c9c7b2e...`，`Common/Mu` = `b8d46c71...`，
-   `Common/Mu_OEM_Sample`、`Silicium-ACPI`）以及 `Mu_Basecore` 内嵌的 `libfdt` / `oniguruma` / `brotli`。
-   因 `ENABLE_SECUREBOOT = "0"`，不拉 OpenSSL。
+   `Common/Mu_OEM_Sample`、`Silicium-ACPI`）以及 `Mu_Basecore` 内的 `libfdt` / `mipisyst` / `libspdm` / `oniguruma` / `brotli` 子模块。
+   其中 `MdePkg.dec` 与 `SecurityPkg.dec` 无条件把 MipiSysT、libspdm 头目录列入 `[Includes]`，即使 `ENABLE_SECUREBOOT=0` 也必须初始化这两个子模块，否则 EDK2 AutoGen 直接报 `error 000E`；只有 `OpensslPkg` 的 OpenSSL 源码在 `ENABLE_SECUREBOOT="0"` 下无需拉取。
 3. 给 `Mu_Basecore` 打上 `Resources/MuPatches` 中精确的 6 个补丁，并用 `tools/verify_mu_patches.py` 逐字节核验。
 4. 把 `overlay/.` 拷入工作区并跑 `sync_layout.py --check-internal`。
 
@@ -143,7 +143,11 @@ python3 tests/check_c_syntax.py --workspace "$PWD/work/uefi"   # 需先运行 pr
 `tests/check_c_syntax.py` 会在临时目录生成语法检查专用的 PCD/AutoGen 桩头（不影响真实构建），用真实
 Mu/EDK II、Silicium 和 MT6991 头文件对全部 9 个 C 翻译单元跑 `clang --target=aarch64-none-elf -Werror` 语法检查。
 
-详细已通过项与**尚未做**的验证（完整 EDK2 `build` 链接、XNU arm64e 编译、真机启动与刷机）请阅读
+已实测在 Linux 上用 BaseTools + `CLANGPDB` 完整编译链接出 **67,108,864（64 MiB）字节**的 `SILICIUM_UEFI.fd`
+（`FVMAIN_COMPACT` 在 `0x0`，exit 0）。但那次验证用的是 `--skip-preflight` 和**合成测试 FAT**（默认 `FD_BASE`），
+**产物不能用于启动或刷机**。真正的固件 preflight 在 `memory@0` 仍为 `status="disabled"` 时会正确拒绝（exit 1）。
+
+详细已通过项与**尚未做**的验证（内嵌真实 `payload.img` 的可引导 FD、ABI 正确的 XNU `kernel.macho`、真机启动与刷机）请阅读
 [`docs/host-validation.md`](docs/host-validation.md)。
 
 ## 许可证

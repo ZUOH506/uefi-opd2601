@@ -91,15 +91,28 @@ extern because EDK2 `AutoGen` is not run by this check. The shim only lives in a
   standard EDK2 assembly macros (`GCC_ASM_EXPORT`, `ASM_PFX`, `AARCH64_BTI`) are defined.
 - `bash -n scripts/prepare-workspace.sh scripts/build-all.sh` passes.
 
+## 2b. Full EDK II CLANGPDB host link (VERIFIED on Linux, NOT a bootable image)
+
+- Initialized the required nested `Mu_Basecore` submodules `mipisyst` and `libspdm` (now included in
+  `scripts/prepare-workspace.sh`; without them unconditional `.dec` `[Includes]` cause AutoGen `error 000E`)
+  and verified the exact MuPatches with `tools/verify_mu_patches.py` (`PASS`).
+- Built EDK2 BaseTools and ran UniXNU's `firmware.build` against `opd2601.dsc` (`-a AARCH64 -t CLANGPDB`,
+  `ENABLE_SECUREBOOT="0"`), using a synthetic 64 MiB FAT placed at `out/opd2601-payload.img` and `--skip-preflight`.
+- Result: **exit 0**. `Build/opd2601Pkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd` is exactly **67,108,864 (`0x4000000`) bytes**
+  and begins with `_FVH` at `0x0` (`FVMAIN_COMPACT`), with AutoGen, `GenFw` and FV compression all executed.
+  Only one upstream warning appeared (`ArmPsciResetSystemLib.inf does not support LIBRARY_CLASS HwResetSystemLib`).
+- Because it used `--skip-preflight`, a dummy FAT and the default `FD_BASE=0xc0000000`, this FD is **only evidence that
+  the source links — never a flashable or bootable firmware image**.
+- Negative check: running `UniXNU-opd2601/scripts/prepare-uefi-payload.py` normally against the checked-in
+  `memory@0` (`status="disabled"`) correctly **fails closed (exit 1)**.
+
 ## 3. NOT verified (explicit honesty boundary)
 
 The following were **not** executed in this sandbox and are required before claiming a working image:
 
-1. **Full EDK II `build` (`build -p Platforms/OPPO/opd2601Pkg/opd2601.dsc -a AARCH64 -t CLANGPDB`)**:
-   the sandbox did not pull the multi-GB full Mu_Basecore / mu_plus / Silicium submodules, build BaseTools C binaries,
-   generate `AutoGen.c`/`AutoGen.h` and link `SILICIUM_UEFI.fd`. Therefore full-module compile (with EDK2's exact
-   warning set and AutoGen), BaseTools `GenFw` generation and FV/LZMA compression are still pending on a user's
-   build machine. Run `./scripts/prepare-workspace.sh` and then UniXNU `./unixnu build firmware` on a Linux build host.
+1. **A preflight-passing bootable FD with the real `payload.img` and ABI-correct `kernel.macho`**:
+   requires a verified prelinked `kernel.macho` (see `UniXNU-opd2601` `linux-kernel-build.yml` / `kernel-build.yml`),
+   `apply-board-fdt.py --write` from a live OPD2601 FDT, and running `firmware` without `--skip-preflight`.
 2. **Boot-time `MemoryInitPei` overlap validation and SEC/DXE execution** on real hardware (logic written to
    satisfy Dali's `MemoryMapLib`/`MemoryInitPei` rules: sorted non-overlapping `>= PcdSystemMemoryBase` entries,
    `"DXE Heap"` present, arena aligned and inside a DRAM bank).
