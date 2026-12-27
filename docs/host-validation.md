@@ -123,3 +123,7 @@ The following were **not** executed in this sandbox and are required before clai
    touches DSI/OVL/mutex registers to avoid crashing an unverified display pipeline.
 5. **OPPO Pad 6 fastboot / one-shot boot support, bootloader unlock state, AVB behavior.** No device was connected;
    no image was flashed. Only `boot` / `boot_a` / `boot_b` names are accepted by packer metadata validation.
+## 云端 FD 主机链接复核（已通过，不可刷机）
+
+`.github/workflows/fd-host-build.yml` 在 GitHub Actions `ubuntu-24.04` 上运行并通过（run `52053889765`，2026-12-27）：
+静态检查、8 项单测、工作区准备（含 `mipisyst`/`libspdm` 与 MuPatches 校验）全部通过；独立步骤断言未开启 `memory@0` 时 `prepare-uefi-payload.py` 返回非零且含 `disabled`；随后补装 `uuid-dev`/`libssl-dev` 编译 BaseTools 与 `CLANGPDB` EDK2，链接出 67,108,864 字节 `SILICIUM_UEFI.fd`（`0x28` 处为 `_FVH`，SHA-256 `3d431794248841c2530c768d5c4fde9e320876f944cfc5686e7c010152ecbda6`）。镜像内嵌的是只写一行说明文字的合成 FAT 且绕过 preflight，**不可刷机**；CI 仅上传文本日志与 SHA-256 清单并删除工作区。
