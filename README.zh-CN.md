@@ -144,7 +144,7 @@ python3 tests/check_c_syntax.py --workspace "$PWD/work/uefi"   # 需先运行 pr
 Mu/EDK II、Silicium 和 MT6991 头文件对全部 9 个 C 翻译单元跑 `clang --target=aarch64-none-elf -Werror` 语法检查。
 
 已实测在 Linux 上用 BaseTools + `CLANGPDB` 完整编译链接出 **67,108,864（64 MiB）字节**的 `SILICIUM_UEFI.fd`
-（`FVMAIN_COMPACT` 在 `0x0`，exit 0）。但那次验证用的是 `--skip-preflight` 和**合成测试 FAT**（默认 `FD_BASE`），
+（FV 头在偏移 `0x0`、`_FVH` 签名在 `0x28`，exit 0）。但那次验证用的是 `--skip-preflight` 和**合成测试 FAT**（默认 `FD_BASE`），
 **产物不能用于启动或刷机**。真正的固件 preflight 在 `memory@0` 仍为 `status="disabled"` 时会正确拒绝（exit 1）。
 
 详细已通过项与**尚未做**的验证（内嵌真实 `payload.img` 的可引导 FD、ABI 正确的 XNU `kernel.macho`、真机启动与刷机）请阅读

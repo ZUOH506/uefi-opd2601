@@ -1,0 +1,143 @@
+name: Host EDK II FD link check (dummy FAT, never flashable)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opd2601-fd-host-link-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FRAMEWORK_REVISION: 5dc00d201496a1e7a72d1f5db23f041eb94ace1c
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  link-fd:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out UEFI overlay repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: uefi-repo
+          persist-credentials: false
+
+      - name: Check out companion device repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ZUOH506/UniXNU-opd2601
+          ref: main
+          path: device
+          persist-credentials: false
+
+      - name: Check out pinned UniXNU framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: UniXNU/UniXNU
+          ref: ${{ env.FRAMEWORK_REVISION }}
+          path: framework
+          persist-credentials: false
+
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential gcc g++ make python3 python3-dev clang lld llvm \
+            mtools device-tree-compiler git curl ca-certificates lz4 nasm
+
+      - name: Static overlay and unit checks
+        working-directory: uefi-repo
+        run: |
+          python3 tools/check_overlay.py
+          python3 tools/sync_layout.py --check-internal
+          python3 -m unittest discover -s tests -v
+
+      - name: Prepare pinned UEFI workspace (with mipisyst and libspdm)
+        working-directory: uefi-repo
+        run: |
+          bash -n scripts/prepare-workspace.sh scripts/build-all.sh
+          ./scripts/prepare-workspace.sh --dir "$GITHUB_WORKSPACE/ws"
+          python3 tools/verify_mu_patches.py --mu "$GITHUB_WORKSPACE/ws/Mu_Basecore" --patch-dir "$GITHUB_WORKSPACE/ws/Resources/MuPatches"
+          git -C "$GITHUB_WORKSPACE/ws/Mu_Basecore" rev-parse HEAD
+
+      - name: Assert fail-closed preflight on disabled memory placeholder
+        run: |
+          set +e
+          out=$(UNIXNU_UEFI="$GITHUB_WORKSPACE/ws" UNIXNU_DEVICE="$GITHUB_WORKSPACE/device" \
+            python3 device/scripts/prepare-uefi-payload.py 2>&1)
+          rc=$?
+          set -e
+          printf '%s\n' "$out"
+          test "$rc" -ne 0
+          echo "$out" | grep -q 'disabled'
+
+      - name: Link full 64 MiB SILICIUM_UEFI.fd with synthetic FAT (not bootable)
+        working-directory: framework
+        env:
+          PATH: /usr/lib/llvm-18/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          JOBS: '4'
+        run: |
+          ./unixnu defconfig opd2601_bootstrap_defconfig -D "$GITHUB_WORKSPACE/device"
+          WS="$GITHUB_WORKSPACE/ws"
+          mkdir -p "$WS/out" "$RUNNER_TEMP/fat-note"
+          echo "CI HOST BUILD VERIFICATION ONLY - NOT A BOOTABLE PAYLOAD" > "$RUNNER_TEMP/fat-note/README.TXT"
+          truncate -s 64M "$WS/out/opd2601-payload.img"
+          mformat -i "$WS/out/opd2601-payload.img" -F ::
+          mcopy -i "$WS/out/opd2601-payload.img" "$RUNNER_TEMP/fat-note/README.TXT" ::/README.TXT
+          python3 - "$GITHUB_WORKSPACE" "$WS" <<'PY'
+          import sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          sys.path.insert(0, str(root / 'framework/scripts'))
+          from unixnu.cli import parser, prepare
+          from unixnu.config import Context
+          from unixnu import firmware
+          dev, ws = str(root / 'device'), sys.argv[2]
+          ctx = Context(parser().parse_args(['build', 'firmware', '-D', dev, '--uefi', ws,
+                                             '--edk2', ws + '/Mu_Basecore', '--target', 'DEBUG',
+                                             '--skip-preflight', '-j', '4']))
+          ctx.args.skip_preflight = True
+          modules = prepare(ctx, ())
+          fd = firmware.build(ctx, modules, ctx.option('uefi', 'UNIXNU_UEFI'),
+                              ctx.option('edk2', 'UNIXNU_EDK2'), 'DEBUG')
+          data = fd.read_bytes()
+          assert len(data) == 0x4000000, len(data)
+          assert data[0x28:0x2C] == b'_FVH', data[0x28:0x2C]
+          sha = __import__('hashlib').sha256(data).hexdigest()
+          summary = Path(__import__('os').environ['RUNNER_TEMP']) / 'fd-summary.txt'
+          summary.write_text(f'{sha}  SILICIUM_UEFI.fd (SYNTHETIC FAT, NON-BOOTABLE, size={len(data)}, _FVH@0x28)\n')
+          print('FD_HOST_LINK_OK', fd, len(data), 'sha256=', sha, flush=True)
+          PY
+
+      - name: Collect text logs and SHA-256 only (never upload the FD)
+        if: always()
+        run: |
+          DEST="$RUNNER_TEMP/public-logs"
+          mkdir -p "$DEST"
+          LOGS=$(find "$GITHUB_WORKSPACE/framework/out" -path '*/logs/*.log' -type f 2>/dev/null || true)
+          for f in $LOGS; do
+            tail -c 2000000 "$f" > "$DEST/$(echo "${f#$GITHUB_WORKSPACE/}" | tr '/' '_')"
+          done
+          [ -f "$RUNNER_TEMP/fd-summary.txt" ] && cp "$RUNNER_TEMP/fd-summary.txt" "$DEST/"
+          (cd "$DEST" && sha256sum * > SHA256SUMS.txt 2>/dev/null || true)
+
+      - name: Upload logs and SHA-256 manifest only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: opd2601-fd-host-logs-${{ github.run_id }}
+          path: ${{ runner.temp }}/public-logs/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Remove firmware build tree and any FD artifacts
+        if: always()
+        run: |
+          rm -rf "$GITHUB_WORKSPACE/ws" "$GITHUB_WORKSPACE/framework/out" "$GITHUB_WORKSPACE/device/build"

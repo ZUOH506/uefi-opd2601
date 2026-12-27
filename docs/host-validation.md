@@ -99,7 +99,7 @@ extern because EDK2 `AutoGen` is not run by this check. The shim only lives in a
 - Built EDK2 BaseTools and ran UniXNU's `firmware.build` against `opd2601.dsc` (`-a AARCH64 -t CLANGPDB`,
   `ENABLE_SECUREBOOT="0"`), using a synthetic 64 MiB FAT placed at `out/opd2601-payload.img` and `--skip-preflight`.
 - Result: **exit 0**. `Build/opd2601Pkg/DEBUG_CLANGPDB/FV/SILICIUM_UEFI.fd` is exactly **67,108,864 (`0x4000000`) bytes**
-  and begins with `_FVH` at `0x0` (`FVMAIN_COMPACT`), with AutoGen, `GenFw` and FV compression all executed.
+  with the FV header at `0x0` (`_FVH` signature at `0x28`, `FVMAIN_COMPACT`), with AutoGen, `GenFw` and FV compression all executed.
   Only one upstream warning appeared (`ArmPsciResetSystemLib.inf does not support LIBRARY_CLASS HwResetSystemLib`).
 - Because it used `--skip-preflight`, a dummy FAT and the default `FD_BASE=0xc0000000`, this FD is **only evidence that
   the source links — never a flashable or bootable firmware image**.

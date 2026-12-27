@@ -69,7 +69,9 @@ What it does (idempotently, fail-closed):
 
 1. Clones UEFI-Dali (`--filter=blob:none`, non-sparse checkout) and detaches at `ci/base-revision` (`58729eb...`).
 2. Verifies and initializes the exact gitlinks of `Mu_Basecore` (`3c9c7b2e...`), `Common/Mu` (`b8d46c71...`),
-   `Common/Mu_OEM_Sample` and `Silicium-ACPI`, plus nested `libfdt` / `oniguruma` / `brotli` inside `Mu_Basecore`.
+   `Common/Mu_OEM_Sample` and `Silicium-ACPI`, plus nested `libfdt` / `mipisyst` / `libspdm` / `oniguruma` / `brotli`
+   inside `Mu_Basecore` (`mipisyst` and `libspdm` are mandatory even with `ENABLE_SECUREBOOT=0` because `MdePkg.dec`
+   and `SecurityPkg.dec` unconditionally list their include paths, causing AutoGen `error 000E` otherwise).
    It deliberately skips OpenSSL.
 3. Applies the exact 6 patches from `Resources/MuPatches` to `Mu_Basecore` and verifies them byte-for-byte with
    `tools/verify_mu_patches.py`.
